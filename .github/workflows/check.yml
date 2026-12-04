@@ -1,0 +1,53 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # The Check that gates a pull request is the one on main. The Library under
+      # test comes from the event's commit, so a Submission cannot weaken the rules
+      # that judge it.
+      - name: Check out the Check from main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: tool
+
+      - name: Check out the Library under test
+        uses: actions/checkout@v4
+        with:
+          path: library
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Install the Check
+        working-directory: tool
+        run: npm ci --ignore-scripts
+
+      - name: Run the Check
+        run: node tool/src/main.ts check library
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - run: npm ci --ignore-scripts
+
+      - run: npm run typecheck
+
+      - run: npm test

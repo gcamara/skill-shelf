@@ -1,0 +1,21 @@
+# The owners named here are the Reviewers. A Submission that touches a path needs
+# one approving review from an owner of that path before it can merge.
+
+# Always-on: the few Skills every machine gets without asking.
+/skills/always-on/ @gcamara
+
+# Core: Skills that are useful beyond one Area.
+/skills/core/ @gcamara
+
+# Domain, one block per Area. To add an Area, create skills/domain/<area>/ and
+# add a line `/skills/domain/<area>/ @reviewer-one @reviewer-two` below. The Check
+# fails for any Area folder that has no line here, because a Skill with no
+# Reviewer cannot be approved.
+/skills/domain/web/ @gcamara
+/skills/domain/data/ @gcamara
+
+# The Check itself: its rules, its workflow and this file. A pull request that
+# changes how Submissions are judged needs a maintainer.
+/.github/ @gcamara
+/src/ @gcamara
+/package.json @gcamara
