@@ -20,6 +20,8 @@ export const BRIDGE_METHODS: readonly BridgeMethodName[] = [
   'pullRequests',
   'propose',
   'approve',
+  'setup',
+  'chooseLibrary',
 ];
 
 /**

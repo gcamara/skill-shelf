@@ -1,4 +1,4 @@
-import type { ActivityEntry, CatalogEntry, DeskOverview, DeskPush, DesktopBridge, DeviceSignIn, ProposedChange, PullRequestSummary } from '../../../../shared/desktop-bridge.ts';
+import type { ActivityEntry, CatalogEntry, DeskOverview, DeskPush, DeskSetup, DesktopBridge, DeviceSignIn, ProposedChange, PullRequestSummary } from '../../../../shared/desktop-bridge.ts';
 import type { Tier } from '../../../../../src/contracts.ts';
 import { sampleSkillMarkdown } from './sample-skill-markdown';
 
@@ -123,6 +123,17 @@ export class SampleDeskBridge implements DesktopBridge {
   approve(): Promise<void> {
     this.approved = true;
     return later(undefined);
+  }
+
+  /** `?missing=git` in the address shows the page a machine without git gets. */
+  setup(): Promise<DeskSetup> {
+    const missing = new URLSearchParams(location.search).get('missing');
+    return later({ libraryUrl: SAMPLE_OVERVIEW.libraryUrl, defaultLibraryUrl: SAMPLE_OVERVIEW.libraryUrl, lockedByEnvironment: false, missingPrograms: missing === null ? [] : [missing] });
+  }
+
+  /** The sample has no other Library to restart on, so it answers the way the app refuses a bad one. */
+  async chooseLibrary(libraryUrl: string): Promise<void> {
+    throw new Error(`Library "${libraryUrl}" is not a GitHub repository; expected https://github.com/<owner>/<repo>.git.`);
   }
 
   onPush(listener: (push: DeskPush) => void): () => void {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { SetupBridge } from '../shared/desktop-bridge.ts';
 import { forwardPushes, registerBridge } from '../main/electron/ipc-registration.ts';
 import type { IpcRegistry } from '../main/electron/ipc-registration.ts';
 import { isExternalHttpsLink, isOwnPage } from '../main/electron/link-policy.ts';
@@ -38,20 +39,28 @@ class FakeRenderer implements IpcRenderer {
 
 test('the bridge has one channel per method, all distinct, and the contract has thirteen methods', () => {
   const channels = BRIDGE_METHODS.map(channelFor);
-  assert.equal(new Set(channels).size, 13);
+  assert.equal(new Set(channels).size, 15);
   assert.equal(channels.includes(PUSH_CHANNEL), false);
 });
+
+/** Answers the two app-shell methods, so the routing test can tell them from the controller's. */
+const setup: SetupBridge = {
+  setup: async () => ({ libraryUrl: 'https://github.com/ana/shelf.git', defaultLibraryUrl: 'https://github.com/ana/shelf.git', lockedByEnvironment: false, missingPrograms: [] }),
+  chooseLibrary: async () => undefined,
+};
 
 test('registerBridge routes each channel to the controller method with the page arguments', async () => {
   const desk = makeDesk();
   const registry = new FakeRegistry();
-  registerBridge(registry, desk.controller);
-  assert.equal(registry.handlers.size, 13);
+  registerBridge(registry, desk.controller, setup);
+  assert.equal(registry.handlers.size, 15);
   const overview = await registry.handlers.get(channelFor('overview'))?.();
   assert.equal((overview as { commit: string }).commit, 'abc123');
   await registry.handlers.get(channelFor('install'))?.('tdd');
   assert.deepEqual(desk.machine.installed, ['tdd']);
   await assert.rejects(registry.handlers.get(channelFor('install'))?.('safe-shell') as Promise<unknown>, /Mandatory Set/);
+  const answered = await registry.handlers.get(channelFor('setup'))?.();
+  assert.deepEqual((answered as { missingPrograms: string[] }).missingPrograms, []);
 });
 
 test('forwardPushes sends on the push channel until unsubscribed', async () => {

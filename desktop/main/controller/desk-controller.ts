@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import type { CatalogSkill, Tier } from '../../../src/contracts.ts';
-import type { ActivityEntry, CatalogEntry, DeskOverview, DeskPush, DesktopBridge, DeviceSignIn, ProposedChange, PullRequestSummary, SignedInPerson } from '../../shared/desktop-bridge.ts';
+import type { ActivityEntry, CatalogEntry, DeskOverview, CoreBridge, DeskPush, DeviceSignIn, ProposedChange, PullRequestSummary, SignedInPerson } from '../../shared/desktop-bridge.ts';
 import type { ActivityLog } from '../activity/activity-log.ts';
 import type { ActivityRecorder } from '../activity/activity-recorder.ts';
 import { buildCatalog, revokedNames } from '../catalog/catalog-view.ts';
@@ -39,7 +39,7 @@ export interface DeskControllerDeps {
  *
  * @example const overview = await new DeskController(deps).overview()
  */
-export class DeskController implements DesktopBridge {
+export class DeskController implements CoreBridge {
   private readonly deps: DeskControllerDeps;
 
   constructor(deps: DeskControllerDeps) {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ThemeSwitch } from '../theme/theme-switch';
 import { DocumentTabs } from './document-tabs';
+import { LibrarySettings } from './library-settings';
 import { LibraryTree } from './library-tree';
 import { AccountControl } from './account-control';
 import { BottomPanel } from './bottom-panel';
@@ -16,7 +17,7 @@ import { WorkbenchStore } from './workbench-store';
  */
 @Component({
   selector: 'app-workbench',
-  imports: [AccountControl, BottomPanel, DocumentTabs, LibraryTree, SkillDocument, SkillInspector, StatusStrip],
+  imports: [AccountControl, BottomPanel, DocumentTabs, LibrarySettings, LibraryTree, SkillDocument, SkillInspector, StatusStrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workbench.html',
   styleUrl: './workbench.css',

@@ -5,20 +5,66 @@
   "description": "The skill-shelf desktop app: tray, sync and library management. The main process is here; the interface is the Angular project in ui/.",
   "type": "module",
   "main": "dist/main.mjs",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
     "build": "node scripts/build.mjs",
     "build:ui": "npm --prefix ui run build",
     "ui": "npm --prefix ui start",
-    "start": "node scripts/build.mjs && electron ."
+    "start": "node scripts/build.mjs && electron .",
+    "package:win": "npm run build:ui && node scripts/build.mjs && electron-builder --win portable --x64",
+    "package:mac": "npm run build:ui && node scripts/build.mjs && electron-builder --mac"
   },
-  "dependencies": { "yaml": "^2.8.0" },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "yaml": "^2.8.0"
+  },
+  "author": "gcamara",
+  "build": {
+    "appId": "dev.gcamara.skillshelf",
+    "productName": "Skill Shelf",
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "SkillShelf-${version}-windows-portable.exe"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "identity": "-",
+      "artifactName": "SkillShelf-${version}-mac-${arch}.${ext}",
+      "hardenedRuntime": false
+    }
   }
 }

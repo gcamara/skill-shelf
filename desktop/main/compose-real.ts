@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { AgentTarget, LibrarySource, PluginHost } from '../../src/contracts.ts';
@@ -24,6 +26,9 @@ import { parseRepositoryRef } from './github/repository-ref.ts';
 import { RestGitHubGateway } from './github/rest-gateway.ts';
 import type { LoginItemControl, Logger, Notifier, SecretCipher, Sleeper, TimerHandle, Timers } from './ports.ts';
 import { FileTokenVault } from './settings/file-token-vault.ts';
+import { SavedLibraryFile, isLocalFolder, pickLibrary } from './settings/library-choice.ts';
+import type { LibraryChoice } from './settings/library-choice.ts';
+import { SetupDesk } from './setup-desk.ts';
 
 // Same default as the CLI's `--library` (src/main.ts keeps it private).
 export const DEFAULT_LIBRARY_URL = 'https://github.com/gcamara/skill-shelf.git';
@@ -43,9 +48,8 @@ export interface PlatformPorts {
  * @example const ports = buildRealPorts(process.env, platform)
  */
 export function buildRealPorts(env: NodeJS.ProcessEnv, platform: PlatformPorts): DeskPorts {
-  const override = env['SKILL_SHELF_HOME_DIR'];
-  const homeDirectory = override !== undefined && override !== '' ? override : homedir();
-  const libraryUrl = env['SKILL_SHELF_LIBRARY'] ?? DEFAULT_LIBRARY_URL;
+  const homeDirectory = homeDirectoryOf(env);
+  const { libraryUrl } = libraryOfThisRun(env);
   const targets = allTargets(homeDirectory);
   const base = { library: chooseSource(libraryUrl, homeDirectory), libraryUrl, ref: 'main', scope: 'user' as const, projectRoot: homeDirectory, homeDirectory, pluginHosts: [] as PluginHost[], now: () => new Date() };
   const now = base.now;
@@ -69,6 +73,45 @@ export function buildRealPorts(env: NodeJS.ProcessEnv, platform: PlatformPorts):
   };
 }
 
+/**
+ * The app's own settings desk: the Library this run uses, the saved choice and the restart
+ * that makes a new choice take effect.
+ *
+ * @example const setup = buildSetupDesk(process.env, () => app.relaunch())
+ */
+export function buildSetupDesk(env: NodeJS.ProcessEnv, restart: () => void): SetupDesk {
+  return new SetupDesk({
+    choice: libraryOfThisRun(env),
+    shippedLibraryUrl: DEFAULT_LIBRARY_URL,
+    saveLibrary: (libraryUrl) => savedLibraryFile(env).save(libraryUrl),
+    folderExists: existsSync,
+    programRuns,
+    restart,
+  });
+}
+
+function homeDirectoryOf(env: NodeJS.ProcessEnv): string {
+  const override = env['SKILL_SHELF_HOME_DIR'];
+  return override !== undefined && override !== '' ? override : homedir();
+}
+
+function savedLibraryFile(env: NodeJS.ProcessEnv): SavedLibraryFile {
+  return new SavedLibraryFile(join(homeDirectoryOf(env), '.skill-shelf', 'desktop-settings.json'));
+}
+
+function libraryOfThisRun(env: NodeJS.ProcessEnv): LibraryChoice {
+  return pickLibrary(env, savedLibraryFile(env).load(), DEFAULT_LIBRARY_URL);
+}
+
+function programRuns(program: string): boolean {
+  try {
+    execFileSync(program, ['--version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function syncContext(base: Omit<CommandContext, 'targets' | 'print'>, targets: AgentTarget[]): CommandContext {
   const runner = new ChildProcessRunner();
   const pluginHosts: PluginHost[] = [new ClaudeCodePluginHost(runner), new CodexPluginHost(runner)];
@@ -78,15 +121,6 @@ function syncContext(base: Omit<CommandContext, 'targets' | 'print'>, targets: A
 function chooseSource(libraryUrl: string, home: string): LibrarySource {
   const git = new ProcessGitRunner();
   return isLocalFolder(libraryUrl) ? new LocalLibrarySource(git) : new GitLibrarySource(git, join(home, '.skill-shelf', 'cache'));
-}
-
-/**
- * True when the Library is a folder on this machine instead of a git URL.
- *
- * @example isLocalFolder('C:/work/my-library') // true
- */
-export function isLocalFolder(libraryUrl: string): boolean {
-  return libraryUrl.startsWith('/') || /^[A-Za-z]:[\\/]/.test(libraryUrl);
 }
 
 const fetchFunction = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => fetch(url, init);

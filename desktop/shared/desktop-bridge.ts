@@ -95,7 +95,25 @@ export type DeskPush =
   | { kind: 'signed-in'; person: SignedInPerson }
   | { kind: 'signed-out' };
 
-export interface DesktopBridge {
+/** What the app was started with, for the Settings dialog and the first-run checks. */
+export interface DeskSetup {
+  libraryUrl: string;
+  defaultLibraryUrl: string;
+  /** True when the SKILL_SHELF_LIBRARY variable chose the Library, so Settings cannot change it. */
+  lockedByEnvironment: boolean;
+  /** Programs the app needs and did not find on this machine, e.g. `['git']`. */
+  missingPrograms: string[];
+}
+
+/** The part of the bridge about the app itself, not about the Library it shows. */
+export interface SetupBridge {
+  setup(): Promise<DeskSetup>;
+  /** Saves another Library for this machine and restarts the app on it. Rejects when the text is neither a GitHub repository URL nor an existing folder. */
+  chooseLibrary(libraryUrl: string): Promise<void>;
+}
+
+/** The part of the bridge the controller answers: the Library, this machine and GitHub. */
+export interface CoreBridge {
   overview(): Promise<DeskOverview>;
   /** The whole catalogue, or one Tier of it: the interface asks for a Tier the first time its tab is opened. */
   catalog(tier?: Tier): Promise<CatalogEntry[]>;
@@ -117,3 +135,5 @@ export interface DesktopBridge {
   /** Registers for pushes from the main process; returns the function that unregisters. */
   onPush(listener: (push: DeskPush) => void): () => void;
 }
+
+export interface DesktopBridge extends CoreBridge, SetupBridge {}

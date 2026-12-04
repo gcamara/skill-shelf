@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isLocalFolder } from '../main/compose-real.ts';
+import { isLocalFolder } from '../main/settings/library-choice.ts';
 import { LocalLibraryGateway } from '../main/github/local-library-gateway.ts';
 
 test('isLocalFolder tells a drive or absolute path from a git URL', () => {

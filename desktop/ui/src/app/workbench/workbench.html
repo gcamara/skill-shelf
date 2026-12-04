@@ -6,9 +6,12 @@
     <input type="text" placeholder="Search skills, owners, areas" aria-label="Search skills, owners, areas" [value]="store.query()" (input)="search($event)">
   </label>
   <app-account-control />
+  <button class="btn" (click)="settings.open()">Settings</button>
   <button class="btn" (click)="themes.toggle()">{{ themes.theme() === 'dark' ? 'Light theme' : 'Dark theme' }}</button>
   <button class="btn" [disabled]="store.syncing()" (click)="store.syncNow()">{{ store.syncing() ? 'Syncing' : 'Sync now' }}</button>
 </header>
+
+<app-library-settings #settings />
 
 <div class="body">
   <app-library-tree aria-label="Library" />

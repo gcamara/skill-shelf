@@ -13,7 +13,9 @@ export class ElectronNotifier implements Notifier {
 export class ElectronLoginItem implements LoginItemControl {
   setEnabled(enabled: boolean): void {
     // --hidden tells main.ts to start in the tray without showing the window.
-    app.setLoginItemSettings({ openAtLogin: enabled, args: ['--hidden'] });
+    // a portable build runs from a folder its launcher deletes on exit; register the launcher itself
+    const launcher = process.env['PORTABLE_EXECUTABLE_FILE'];
+    app.setLoginItemSettings({ openAtLogin: enabled, args: ['--hidden'], ...(launcher === undefined ? {} : { path: launcher }) });
   }
 }
 

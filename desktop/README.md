@@ -49,9 +49,26 @@ A `SKILL.md` is other people's HTML next to a bridge that can install, propose a
 
 The app has been started in Electron on a scratch home folder with a local git folder as the Library (`SKILL_SHELF_LIBRARY=<path>`; with a folder there is no GitHub, so no sign-in and no pull requests). There it read the catalogue, installed a Skill, delivered the Mandatory Set to Claude Code and Codex, showed a picture named relative to a `SKILL.md`, did not run that file's script or `onerror` handler, and followed a Library Event from a Relay on localhost: the Sync ran, the new Revision of a mandatory Skill reached both Tools, the Activity panel showed it and the open document changed, all without a click.
 
+## Which Library
+
+A fresh install follows `https://github.com/gcamara/skill-shelf.git`. **Settings** in the top bar takes another GitHub repository URL or a folder on the machine, saves it in `~/.skill-shelf/desktop-settings.json` and restarts the app on it. The `SKILL_SHELF_LIBRARY` variable wins over both and locks the field, which is what tests use.
+
+The app starts `git` to fetch a Library. When git is not on the machine, a bar under the top bar says so and links to the download page.
+
+## Give it to someone
+
+```
+npm run package:win   # release/SkillShelf-<version>-windows-portable.exe, one file, no install
+npm run package:mac   # on a Mac: release/SkillShelf-<version>-mac-<arch>.zip
+```
+
+Neither build is signed with a paid certificate. On Windows, SmartScreen shows "Windows protected your PC": More info, then Run anyway. On macOS the first open is refused; allow it under System Settings, Privacy & Security, Open Anyway, or run `xattr -cr "/Applications/Skill Shelf.app"` once.
+
+What the other machine needs: git, and the `claude` or `codex` command if the Skills are to land anywhere. The first Sync adds the Mandatory Set plugin to each of those Tools without asking; that is what the app is for, so say it to whoever you hand it to. Nothing else; there is no account to create to browse, install and sync a public Library.
+
 ## Not built
 
 - Sign-in, proposing and approving have run against the sample bridge only. No Library declares a GitHub client id yet, so inside Electron the Sign in button has never appeared.
-- Packaging, installers and code signing.
+- An installer, code signing and an app icon (the builds carry Electron's).
 - Auto-update.
 - The GitHub adapter has only been exercised against fakes, never against the real API.

@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { reasonOf } from '../bridge/bridge-failure';
 import { DESK_BRIDGE, type ActivityEntry, type CatalogEntry, type DeskOverview, type DeskPush, type ProposedChange, type Tier } from '../bridge/desk-bridge';
 
 type RowsByTier = Partial<Record<Tier, CatalogEntry[]>>;
@@ -149,7 +150,7 @@ export class WorkbenchStore {
     try {
       await work();
     } catch (error) {
-      this.notice.set(error instanceof Error ? error.message : String(error));
+      this.notice.set(reasonOf(error));
     }
   }
 }
