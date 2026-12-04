@@ -1,0 +1,24 @@
+{
+  "name": "skill-shelf-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The skill-shelf desktop app: tray, sync and library management. The main process is here; the interface is the Angular project in ui/.",
+  "type": "module",
+  "main": "dist/main.mjs",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "build": "node scripts/build.mjs",
+    "build:ui": "npm --prefix ui run build",
+    "ui": "npm --prefix ui start",
+    "start": "node scripts/build.mjs && electron ."
+  },
+  "dependencies": { "yaml": "^2.8.0" },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "electron": "^45.6.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.0"
+  }
+}

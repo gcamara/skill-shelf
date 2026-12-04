@@ -23,3 +23,4 @@
 
 - [ ] `node src/main.ts check` passes on my branch
 - [ ] The folder name equals `name` in the front matter
+- [ ] A new Skill has its own line in `.github/CODEOWNERS` naming its folder and its Owner

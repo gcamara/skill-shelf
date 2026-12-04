@@ -1,5 +1,11 @@
-# The owners named here are the Reviewers. A Submission that touches a path needs
-# one approving review from an owner of that path before it can merge.
+# Two kinds of line live here.
+#
+# Reviewer / Maintainer: a line for a whole Tier or Area. The owners named there
+# approve every Submission that touches the path.
+#
+# Owner: a line for exactly one Skill folder. The Check fails for any Skill that
+# has no such line. GitHub uses the LAST matching line, so every per-Skill line
+# sits below the Tier and Area lines.
 
 # Always-on: the few Skills every machine gets without asking.
 /skills/always-on/ @gcamara
@@ -19,3 +25,11 @@
 /.github/ @gcamara
 /src/ @gcamara
 /package.json @gcamara
+
+# Owners, one line per Skill, below the Tier and Area lines so they win. A
+# Promotion moves the Skill folder, so it moves the line with it.
+/skills/always-on/open-pull-request/ @gcamara
+/skills/core/review-a-diff/ @gcamara
+/skills/core/write-a-regression-test/ @gcamara
+/skills/domain/web/check-accessibility/ @gcamara
+/skills/domain/data/write-a-safe-migration/ @gcamara

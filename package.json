@@ -11,6 +11,7 @@
     "prepare": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
+    "test:relay": "node --test \"relay/test/**/*.test.ts\"",
     "check": "node src/main.ts check"
   },
   "dependencies": { "yaml": "^2.8.0" },

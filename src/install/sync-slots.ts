@@ -9,11 +9,13 @@ export interface SyncSlotInput {
   targets: AgentTarget[];
   scope: Scope;
   projectRoot: string;
+  /** Names the Library revoked; their slots are marked so the planner removes the copies. */
+  revokedNames: string[];
 }
 
 /**
- * Collects every Skill x Tool slot Sync must judge: Always-on Skills plus
- * whatever the lockfile already tracks for the given targets.
+ * Collects every Skill x Tool slot Sync must judge: whatever the lockfile
+ * tracks for the given targets. Always-on Skills are not copied, so they have no slot.
  *
  * @example planSync(buildSyncSlots({ catalog, lock, targets, scope: 'user', projectRoot }))
  */
@@ -28,14 +30,8 @@ export function buildSyncSlots(input: SyncSlotInput): SyncSlot[] {
 }
 
 function namesFor(input: SyncSlotInput, target: AgentTarget): string[] {
-  const names = new Set<string>();
-  for (const skill of input.catalog) {
-    if (skill.tier === 'always-on') names.add(skill.name);
-  }
-  for (const entry of input.lock.installations) {
-    if (entry.tool === target.tool) names.add(entry.name);
-  }
-  return [...names];
+  const names = input.lock.installations.filter((entry) => entry.tool === target.tool).map((entry) => entry.name);
+  return [...new Set(names)];
 }
 
 function buildSlot(input: SyncSlotInput, target: AgentTarget, name: string): SyncSlot {
@@ -47,5 +43,6 @@ function buildSlot(input: SyncSlotInput, target: AgentTarget, name: string): Syn
     catalog: input.catalog.find((skill) => skill.name === name) ?? null,
     installation,
     folder: folderStateOf(folder, installation),
+    revoked: input.revokedNames.includes(name),
   };
 }

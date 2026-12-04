@@ -3,7 +3,7 @@ import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { AgentTarget, LibrarySource } from './contracts.ts';
+import type { AgentTarget, LibrarySource, PluginHost } from './contracts.ts';
 import { addCommand } from './commands/add-command.ts';
 import { checkCommand } from './commands/check-command.ts';
 import type { CommandContext } from './commands/command-context.ts';
@@ -11,6 +11,9 @@ import { listCommand } from './commands/list-command.ts';
 import { removeCommand } from './commands/remove-command.ts';
 import { statusCommand } from './commands/status-command.ts';
 import { syncCommand } from './commands/sync-command.ts';
+import { ChildProcessRunner } from './mandatory/process-runner.ts';
+import { ClaudeCodePluginHost } from './mandatory/claude-code-plugin-host.ts';
+import { CodexPluginHost } from './mandatory/codex-plugin-host.ts';
 import { GitLibrarySource, LocalLibrarySource } from './library/git-library-source.ts';
 import { ProcessGitRunner } from './library/git-runner.ts';
 import { allTargets, selectTargets } from './targets/detect-targets.ts';
@@ -23,7 +26,7 @@ Commands:
   list              every Skill in the Library by Tier and Area
   add <name>        install one Skill into every detected Tool
   remove <name>     remove an Installation skill-shelf made
-  sync              install missing Always-on Skills, update changed ones
+  sync              update installed Skills, remove revoked ones, deliver the Mandatory Set
   status            what is installed and what sync would do
   check [directory] run the Check on a Library (default: current directory)
 
@@ -82,8 +85,19 @@ function chooseTargets(command: string, home: string, tool: string | undefined):
   return tool === undefined ? all : selectTargets(all, tool);
 }
 
+// SKILL_SHELF_HOME_DIR lets tests and the desktop app point the CLI at another home without touching the real one.
+function homeDirectoryOf(): string {
+  const override = process.env.SKILL_SHELF_HOME_DIR;
+  return override !== undefined && override !== '' ? override : homedir();
+}
+
+function buildPluginHosts(): PluginHost[] {
+  const runner = new ChildProcessRunner();
+  return [new ClaudeCodePluginHost(runner), new CodexPluginHost(runner)];
+}
+
 function buildContext(command: string, input: ParsedInput): CommandContext {
-  const home = homedir();
+  const home = homeDirectoryOf();
   const { options } = input;
   return {
     library: chooseLibrarySource(options.library, home),
@@ -93,6 +107,7 @@ function buildContext(command: string, input: ParsedInput): CommandContext {
     scope: options.project ? 'project' : 'user',
     projectRoot: process.cwd(),
     homeDirectory: home,
+    pluginHosts: buildPluginHosts(),
     now: () => new Date(),
     print: (line) => console.log(line),
   };

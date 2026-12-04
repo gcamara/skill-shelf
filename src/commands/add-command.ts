@@ -18,10 +18,19 @@ export async function addCommand(context: CommandContext, args: string[]): Promi
     context.print('skill-shelf: add needs a skill name, e.g. "skill-shelf add tdd".');
     return 1;
   }
-  const { skills, commit } = await openLibrary(context);
+  const { skills, commit, settings } = await openLibrary(context);
+  const revoked = settings.revoked.find((item) => item.name === name);
+  if (revoked) {
+    context.print(`skill-shelf: "${name}" was revoked by the Library and cannot be installed: ${revoked.reason}`);
+    return 1;
+  }
   const skill = skills.find((candidate) => candidate.name === name);
   if (!skill) {
     context.print(unknownSkillMessage(name, skills));
+    return 1;
+  }
+  if (skill.tier === 'always-on') {
+    context.print(`skill-shelf: "${name}" is Always-on, so the Mandatory Set delivers it to every Tool through "skill-shelf sync"; "add" does not install it.`);
     return 1;
   }
   const lockFile = lockFileOf(context);

@@ -1,0 +1,67 @@
+<div class="path">
+  <div class="address">
+    <span class="tier" [class]="'tier ' + entry().tier">{{ entry().tier }}</span>
+    <span class="cut mono">{{ path() }}</span>
+  </div>
+  @if (entry().mandatory) {
+    <button class="btn" disabled>Mandatory, cannot be removed</button>
+  } @else if (installed()) {
+    <button class="btn" (click)="store.remove(entry().name)">Remove</button>
+  } @else {
+    <button class="btn primary" (click)="store.install(entry().name)">Install</button>
+  }
+</div>
+
+<div class="tabstrip views" role="tablist" aria-label="Views of this Skill">
+  @for (option of views; track option.id) {
+    <button role="tab" [attr.aria-selected]="view() === option.id" (click)="view.set(option.id)">{{ option.label }}</button>
+  }
+</div>
+
+<div class="content" role="tabpanel">
+  @switch (view()) {
+    @case ('owners') {
+      <app-owner-actions [entry]="entry()" />
+    }
+    @case ('machine') {
+      <div class="pad">
+        <dl class="facts">
+          @for (tool of toolStates(); track tool.label) {
+            <dt>{{ tool.label }}</dt>
+            <dd>{{ tool.state }}</dd>
+          }
+          <dt>Local Edit</dt>
+          <dd>{{ entry().localEdit ? 'Yes, Sync leaves this copy alone' : 'No' }}</dd>
+        </dl>
+      </div>
+    }
+    @default {
+      @if (file.error()) {
+        <p class="pad bad">SKILL.md could not be read: {{ file.error()?.message }}</p>
+      } @else if (file.hasValue()) {
+        @if (view() === 'preview') {
+          <app-markdown-preview [markdown]="draft() ?? file.value().markdown" [folderUrl]="file.value().folderUrl" />
+        } @else if (draft() === null) {
+          @if (account.mayManage(entry())) {
+            <div class="editbar"><button class="btn" (click)="draft.set(file.value().markdown)">Edit</button></div>
+          }
+          <pre class="source">{{ file.value().markdown }}</pre>
+        } @else {
+          <div class="editbar">
+            <span class="muted">Editing. The Preview tab shows this draft.</span>
+            <button class="btn primary" (click)="proposeEdit()">Open pull request</button>
+            <button class="btn" (click)="draft.set(null)">Discard</button>
+          </div>
+          <textarea class="source editor" spellcheck="false" aria-label="SKILL.md" [value]="draft()" (input)="type($event)"></textarea>
+        }
+      } @else {
+        <div class="pad" aria-busy="true" aria-label="Loading SKILL.md">
+          <div class="skeleton" style="width: 42%; height: 20px; margin-left: 0"></div>
+          <div class="skeleton" style="width: 88%; margin-left: 0"></div>
+          <div class="skeleton" style="width: 76%; margin-left: 0"></div>
+          <div class="skeleton" style="width: 81%; margin-left: 0"></div>
+        </div>
+      }
+    }
+  }
+</div>

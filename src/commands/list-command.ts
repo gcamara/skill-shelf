@@ -40,8 +40,14 @@ function sortKey(skill: CatalogSkill): string {
   return `${TIER_RANK[skill.tier]} ${skill.area ?? ''}`;
 }
 
+// Always-on Skills reach the machine through the Mandatory Set, never as copies, so they get their own mark.
+function markOf(skill: CatalogSkill, installed: boolean): string {
+  if (skill.tier === 'always-on') return '[mandatory]';
+  return installed ? '[installed]' : '           ';
+}
+
 function skillLine(skill: CatalogSkill, installed: boolean): string {
   const firstLine = skill.description.split('\n')[0] ?? '';
   const cut = firstLine.length > MAX_DESCRIPTION ? `${firstLine.slice(0, MAX_DESCRIPTION - 3)}...` : firstLine;
-  return `  ${installed ? '[installed]' : '           '} ${skill.name}  ${cut}`;
+  return `  ${markOf(skill, installed)} ${skill.name}  ${cut}`;
 }

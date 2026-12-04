@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!--
+    The page renders SKILL.md files other people wrote, next to a bridge that can install,
+    propose and approve. No inline script, no handlers, nothing from the network: images load
+    from the app, a data URI or the Library checkout on disk, as in md-viewer.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'">
+  <title>skill-shelf</title>
+  <base href="./">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

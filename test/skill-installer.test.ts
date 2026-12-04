@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { folderRevision } from '../src/install/folder-revision.ts';
-import { installSkill, removeInstalledSkill } from '../src/install/skill-installer.ts';
+import { backupInstalledSkill, installSkill, removeInstalledSkill } from '../src/install/skill-installer.ts';
 import type { InstallRequest } from '../src/install/skill-installer.ts';
 import { FakeAgentTarget, catalogSkillFixture } from './fakes/fake-agent-target.ts';
 
@@ -71,4 +71,14 @@ test('removeInstalledSkill refuses names that could leave the skills directory',
   for (const name of ['..', '../x', 'a/b', 'a\\b', '']) {
     assert.throws(() => removeInstalledSkill(target, 'user', root, name), (error: Error) => error.message.includes(`"${name}"`));
   }
+});
+
+test('backupInstalledSkill moves the folder to <root>/<name>-<UTC timestamp> and returns that path', () => {
+  const installed = join(root, 'home', 'skills', 'tdd');
+  mkdirSync(join(installed, 'refs'), { recursive: true });
+  writeFileSync(join(installed, 'SKILL.md'), 'my edit');
+  const kept = backupInstalledSkill(installed, join(root, 'backup'), () => new Date('2026-02-03T04:05:06.789Z'));
+  assert.equal(kept, join(root, 'backup', 'tdd-20260203T040506Z'));
+  assert.equal(readFileSync(join(kept, 'SKILL.md'), 'utf8'), 'my edit');
+  assert.equal(existsSync(installed), false);
 });

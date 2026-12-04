@@ -1,5 +1,6 @@
 import { join } from 'node:path';
-import type { AgentTarget, CatalogSkill, Clock, InstallLock, LibrarySource, Scope, SyncAction, ToolId } from '../contracts.ts';
+import type { AgentTarget, CatalogSkill, Clock, InstallLock, LibrarySettings, LibrarySource, PluginHost, Scope, SyncAction, ToolId } from '../contracts.ts';
+import { readLibrarySettings } from '../library/library-settings.ts';
 import { readCatalog } from '../library/skill-catalog.ts';
 import { installableSkills } from '../library/skill-name.ts';
 import { findInstallation, lockFilePath } from '../install/install-lock.ts';
@@ -15,6 +16,8 @@ export interface CommandContext {
   scope: Scope;
   projectRoot: string;
   homeDirectory: string;
+  /** One per Tool that can take the Mandatory Set plugin; empty when none is wired. */
+  pluginHosts: PluginHost[];
   now: Clock;
   print: (line: string) => void;
 }
@@ -23,6 +26,8 @@ export interface CommandContext {
 export interface OpenedLibrary {
   commit: string;
   skills: CatalogSkill[];
+  /** `shelf.yml` of the fetched Library. */
+  settings: LibrarySettings;
 }
 
 /**
@@ -31,13 +36,22 @@ export interface OpenedLibrary {
  * a folder name are dropped here with one printed line each, so no command can
  * install them.
  *
- * @example const { skills, commit } = await openLibrary(context)
+ * @example const { skills, commit, settings } = await openLibrary(context)
  */
 export async function openLibrary(context: CommandContext): Promise<OpenedLibrary> {
   const checkout = await context.library.fetch(context.libraryUrl, context.ref);
   const { installable, rejected } = installableSkills(readCatalog(checkout.path).skills);
   for (const { skill, reason } of rejected) context.print(`ignored ${skill.relativePath}: ${reason}`);
-  return { commit: checkout.commit, skills: installable };
+  return { commit: checkout.commit, skills: installable, settings: readLibrarySettings(checkout.path) };
+}
+
+/**
+ * `~/.skill-shelf`: where the lockfile, cache, backups, Mandatory Set marketplace and its state live.
+ *
+ * @example shelfHomeOf(context) // '/home/ana/.skill-shelf'
+ */
+export function shelfHomeOf(context: CommandContext): string {
+  return join(context.homeDirectory, '.skill-shelf');
 }
 
 /**
@@ -67,10 +81,10 @@ export function skillFolderOf(context: CommandContext, target: AgentTarget, name
  * Sync's plan for the current machine; shared by `sync` (which applies it) and
  * `status` (which only shows it) so the two can never disagree.
  *
- * @example const plan = planForMachine(context, skills, readInstallLock(lockFileOf(context)))
+ * @example const plan = planForMachine(context, skills, readInstallLock(lockFileOf(context)), revokedNames)
  */
-export function planForMachine(context: CommandContext, skills: CatalogSkill[], lock: InstallLock): SyncAction[] {
-  const slots = buildSyncSlots({ catalog: skills, lock, targets: context.targets, scope: context.scope, projectRoot: context.projectRoot });
+export function planForMachine(context: CommandContext, skills: CatalogSkill[], lock: InstallLock, revokedNames: string[]): SyncAction[] {
+  const slots = buildSyncSlots({ catalog: skills, lock, targets: context.targets, scope: context.scope, projectRoot: context.projectRoot, revokedNames });
   const plan = planSync(slots);
   if (context.scope === 'user') return plan;
   // Always-on means "on every machine", which User Scope already covers; a
@@ -79,11 +93,11 @@ export function planForMachine(context: CommandContext, skills: CatalogSkill[], 
 }
 
 /**
- * One printable line for an action.
+ * One printable line for an action. `backupRoot` is where a Local Edit of a revoked Skill is kept.
  *
- * @example describeAction({ kind: 'install', name: 'tdd', tool: 'codex', skill }) // 'install tdd (codex)'
+ * @example describeAction({ kind: 'install', name: 'tdd', tool: 'codex', skill }, backupRoot) // 'install tdd (codex)'
  */
-export function describeAction(action: SyncAction): string {
+export function describeAction(action: SyncAction, backupRoot: string): string {
   const label = `${action.name} (${action.tool})`;
   const notes: Record<SyncAction['kind'], string> = {
     install: `install ${label}`,
@@ -92,6 +106,21 @@ export function describeAction(action: SyncAction): string {
     'skip-local-edit': `skip ${label}: edited locally, left untouched`,
     'skip-foreign': `skip ${label}: a skill of that name not installed by skill-shelf already exists`,
     'report-retired': `retired ${label}: gone from the Library, still installed; remove it with "skill-shelf remove ${action.name}"`,
+    'remove-revoked': describeRevocation(action, label, backupRoot),
   };
   return notes[action.kind];
+}
+
+function describeRevocation(action: SyncAction, label: string, backupRoot: string): string {
+  const kept = action.kind === 'remove-revoked' && action.backup ? `; edited copy kept in ${backupRoot}` : '';
+  return `remove ${label}: revoked by the Library${kept}`;
+}
+
+/**
+ * Where copies of revoked Skills that were Local Edits are moved to.
+ *
+ * @example backupRootOf(context) // '/home/ana/.skill-shelf/backup'
+ */
+export function backupRootOf(context: CommandContext): string {
+  return join(shelfHomeOf(context), 'backup');
 }

@@ -1,0 +1,28 @@
+name: publish-event
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # An unset repository variable means this Library has no Relay: skip, do not fail.
+    if: ${{ vars.SHELF_RELAY_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Publish the Library Event
+        env:
+          RELAY_URL: ${{ vars.SHELF_RELAY_URL }}
+          RELAY_SECRET: ${{ secrets.SHELF_RELAY_SECRET }}
+          LIBRARY_URL: https://github.com/${{ github.repository }}.git
+          COMMIT: ${{ github.sha }}
+        run: node relay/publish-event.ts

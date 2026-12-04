@@ -49,3 +49,27 @@ The vocabulary of skill-shelf: a shared library of agent skills, how a skill get
 **Foreign Skill** — a Skill folder in a Tool's directory that skill-shelf did not install. Never changed or removed by skill-shelf.
 
 **Local Edit** — an Installation whose files were changed on the machine after it was installed. Sync leaves it alone and reports it.
+
+## Planned: managing the flow from the desktop
+
+These terms belong to the desktop app described in ARCHITECTURE.md, which is partly built. MCP Servers are not built yet.
+
+**MCP Server** — a definition of an external tool server that a Tool can connect to. Lives in the Library like a Skill: it has a Name, a Tier and an Owner. It never holds a secret.
+
+**Item** — a Skill or an MCP Server, when a rule applies to both.
+
+**Owner** — the person or team answerable for one Item. Only an Owner changes or retires their Item. An Item keeps its Owner when it is promoted.
+
+**Maintainer** — a person answerable for the Library as a whole. Approves Promotions, and may demote or revoke any Item.
+
+**Mandatory Set** — every Always-on Item, delivered to each Tool as one unit. A machine cannot opt out of it.
+
+**Demotion** — moving an Item down one Tier. An Item demoted out of Always-on leaves the Mandatory Set and is removed from every machine.
+
+**Revocation** — a Maintainer or Owner withdrawing an Item because it is harmful. Unlike a Retirement, it removes the Item from every machine that has it.
+
+**Library Event** — the announcement that the Library changed. It carries no content; it tells a machine to Sync.
+
+**Relay** — the service that passes Library Events to the machines that are listening.
+
+**Desktop App** — the program a person uses to browse the Library, manage the Items they own, and keep the machine in Sync. It acts on the machine only through the CLI.

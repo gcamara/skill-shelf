@@ -86,6 +86,8 @@ export interface SyncSlot {
   /** The lockfile entry, or null when skill-shelf never installed it. */
   installation: Installation | null;
   folder: FolderState;
+  /** True when the Library's settings list this Name as revoked. Absent means false. */
+  revoked?: boolean;
 }
 
 export type SyncAction =
@@ -94,6 +96,73 @@ export type SyncAction =
   | { kind: 'retier'; name: string; tool: ToolId; skill: CatalogSkill }
   | { kind: 'skip-local-edit'; name: string; tool: ToolId }
   | { kind: 'skip-foreign'; name: string; tool: ToolId }
-  | { kind: 'report-retired'; name: string; tool: ToolId };
+  | { kind: 'report-retired'; name: string; tool: ToolId }
+  /** A Revocation: the copy is removed. `backup` is true when it was a Local Edit and must be kept aside first. */
+  | { kind: 'remove-revoked'; name: string; tool: ToolId; backup: boolean };
 
 export type Clock = () => Date;
+
+// ---------------------------------------------------------------------------
+// The desktop flow (ARCHITECTURE.md, "Planned: the desktop app").
+// ---------------------------------------------------------------------------
+
+/** One Revocation recorded in the Library. */
+export interface RevokedItem {
+  name: string;
+  /** Why it was withdrawn, shown to the people who had it. */
+  reason: string;
+}
+
+/** `shelf.yml` at the Library root. Every key is optional in the file. */
+export interface LibrarySettings {
+  /** Base URL of the Relay, e.g. `https://relay.example.org`, or null when the Library has none. */
+  relayUrl: string | null;
+  /** Client id of the GitHub App the desktop app signs in with, or null when sign-in is not set up. */
+  githubClientId: string | null;
+  revoked: RevokedItem[];
+}
+
+/** "The Library is now at commit X." Carries no content; it only triggers a Sync. */
+export interface LibraryEvent {
+  /** The Library's git URL, as machines pass it to `--library`. */
+  library: string;
+  commit: string;
+  /** ISO 8601 instant the workflow published it. */
+  publishedAt: string;
+}
+
+/** Port: a live subscription to one Library's events. */
+export interface LibraryEventStream {
+  /**
+   * Connects and keeps reconnecting until `close()` is called. `onConnected` fires on the
+   * first connection and on every reconnect, because a full Sync is due each time.
+   */
+  subscribe(listener: { onEvent(event: LibraryEvent): void; onConnected(): void; onDisconnected(): void }): { close(): void };
+}
+
+/** Port: starts a program and waits for it. The one seam through which `claude` and `codex` are run. */
+export interface ProcessRunner {
+  run(command: string, args: string[]): Promise<{ exitCode: number; stdout: string; stderr: string }>;
+}
+
+/** Port: one Tool's plugin system, as far as the Mandatory Set needs it. */
+export interface PluginHost {
+  tool: ToolId;
+  /** True when the Tool's command line program can be started on this machine. */
+  isAvailable(): Promise<boolean>;
+  /** Registers the local marketplace if needed and installs or refreshes the Mandatory Set plugin from it. */
+  install(marketplaceRoot: string): Promise<void>;
+  /** Uninstalls the Mandatory Set plugin and forgets the marketplace. */
+  uninstall(): Promise<void>;
+}
+
+/** What one Sync of the Mandatory Set did for one Tool. */
+export interface MandatorySyncResult {
+  tool: ToolId;
+  /** Names in the Mandatory Set now. */
+  current: string[];
+  added: string[];
+  removed: string[];
+  /** Names whose content changed. */
+  updated: string[];
+}

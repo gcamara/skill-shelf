@@ -1,5 +1,5 @@
 import { cpSync, mkdirSync, renameSync, rmSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import type { AgentTarget, CatalogSkill, Clock, Installation, Scope } from '../contracts.ts';
 import { isValidSkillName, SKILL_NAME_PATTERN } from '../library/skill-name.ts';
 
@@ -70,4 +70,29 @@ export function removeInstalledSkill(target: AgentTarget, scope: Scope, projectR
     throw new Error(`Refusing to remove skill folder "${name}": expected a bare folder name without path separators or "..".`);
   }
   rmSync(join(target.skillsDirectory(scope, projectRoot), name), { recursive: true, force: true });
+}
+
+/**
+ * Moves an installed Skill folder aside, to `<backupRoot>/<name>-<UTC timestamp>/`, and
+ * returns the new path. Used before a Revocation removes a Local Edit, so the person's
+ * changes are not lost with the harmful Skill.
+ *
+ * @example backupInstalledSkill('/home/ana/.claude/skills/leaky', '/home/ana/.skill-shelf/backup', () => new Date()) // '.../leaky-20260102T030405Z'
+ */
+export function backupInstalledSkill(folder: string, backupRoot: string, now: Clock): string {
+  const stamp = now().toISOString().replace(/\.\d+Z$/, 'Z').replace(/[-:]/g, '');
+  const destination = join(backupRoot, `${basename(folder)}-${stamp}`);
+  mkdirSync(backupRoot, { recursive: true });
+  moveFolder(folder, destination);
+  return destination;
+}
+
+// rename fails across drives (EXDEV), so fall back to copy then delete.
+function moveFolder(source: string, destination: string): void {
+  try {
+    renameSync(source, destination);
+  } catch {
+    cpSync(source, destination, { recursive: true });
+    rmSync(source, { recursive: true, force: true });
+  }
 }

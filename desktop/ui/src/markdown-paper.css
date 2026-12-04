@@ -1,0 +1,203 @@
+/*
+ * The document surface of the Markdown preview. Global, not a component style: the rendered
+ * HTML is set on the element directly, so Angular's scoped selectors would never match it.
+ * The rules and the two palettes are md-viewer's (`.paper`, `.md-body`, its light and dark page
+ * themes), written as `light-dark()` pairs so the paper follows the app's theme.
+ *
+ * A theme sets two families at once, the page itself (--paper-*) and the syntax colours
+ * (--hl-*). Keeping them together is what stops code blocks from clashing with their paper.
+ */
+.paper {
+  --paper-bg: var(--bg);
+  --paper-fg: light-dark(#1a1a1a, #e4e4e4);
+  --paper-rule: light-dark(#e6e6e6, #353535);
+  --paper-rule-soft: light-dark(#efefef, #2c2c2c);
+  --paper-code-bg: light-dark(#f4f4f4, #272727);
+  --paper-quote-bar: light-dark(#d0d0d0, #3f3f3f);
+  --paper-quote-fg: light-dark(#555555, #a8a8a8);
+  --paper-table-border: light-dark(#e0e0e0, #333333);
+  --paper-th-bg: light-dark(#f7f7f7, #262626);
+  --paper-link: light-dark(#0b62c4, #6cb6ff);
+  --hl-keyword: light-dark(#cf222e, #ff7b72);
+  --hl-string: light-dark(#0a3069, #a5d6ff);
+  --hl-comment: light-dark(#6e7781, #8b949e);
+  --hl-number: light-dark(#0550ae, #79c0ff);
+  --hl-title: light-dark(#8250df, #d2a8ff);
+  --hl-attr: light-dark(#953800, #ffa657);
+  --hl-type: light-dark(#116329, #7ee787);
+  --hl-added: light-dark(#1a7f37, #56d364);
+  --hl-removed: light-dark(#b62324, #ff7b72);
+
+  background: var(--paper-bg);
+  color: var(--paper-fg);
+  min-height: 100%;
+  padding: 24px 32px 48px;
+  font-size: 14.5px;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+  user-select: text;
+  /*
+   * The document is someone else's HTML with its own `style` attributes. Containment keeps
+   * anything it positions (fixed, absolute, a huge negative margin) inside this box, so a Skill
+   * cannot draw over the app's own buttons.
+   */
+  contain: content;
+  overflow: hidden;
+}
+
+.paper > *:first-child {
+  margin-top: 0;
+}
+
+.md-body h1,
+.md-body h2,
+.md-body h3,
+.md-body h4 {
+  line-height: 1.28;
+  margin: 1.5em 0 0.5em;
+  font-weight: 600;
+}
+
+.md-body h1 {
+  font-size: 1.75em;
+  border-bottom: 1px solid var(--paper-rule);
+  padding-bottom: 8px;
+}
+
+.md-body h2 {
+  font-size: 1.35em;
+  border-bottom: 1px solid var(--paper-rule-soft);
+  padding-bottom: 5px;
+}
+
+.md-body h3 {
+  font-size: 1.15em;
+}
+
+.md-body p {
+  margin: 0 0 1em;
+}
+
+.md-body a {
+  color: var(--paper-link);
+}
+
+.md-body img {
+  max-width: 100%;
+}
+
+.md-body hr {
+  border: none;
+  border-top: 1px solid var(--paper-rule);
+  margin: 24px 0;
+}
+
+.md-body pre,
+.md-body code {
+  background: var(--paper-code-bg);
+  border-radius: 4px;
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.md-body code {
+  padding: 1px 5px;
+}
+
+.md-body pre {
+  padding: 12px 14px;
+  overflow-x: auto;
+  line-height: 1.5;
+  border: 1px solid var(--paper-rule);
+}
+
+.md-body pre code {
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+/*
+ * shiki's css-variables theme writes every token as `color: var(--shiki-token-*)`, and these
+ * route those names onto the palette above. Braces, commas and colons borrow the comment colour
+ * so a whole JSON block does not read as noise.
+ */
+.md-body {
+  --shiki-foreground: var(--paper-fg);
+  --shiki-token-keyword: var(--hl-keyword);
+  --shiki-token-string: var(--hl-string);
+  --shiki-token-string-expression: var(--hl-string);
+  --shiki-token-comment: var(--hl-comment);
+  --shiki-token-punctuation: var(--hl-comment);
+  --shiki-token-constant: var(--hl-number);
+  --shiki-token-function: var(--hl-title);
+  --shiki-token-parameter: var(--hl-attr);
+  --shiki-token-link: var(--paper-link);
+  --shiki-token-inserted: var(--hl-added);
+  --shiki-token-deleted: var(--hl-removed);
+}
+
+/* shiki wraps each line; the wrapper must not add box or spacing of its own */
+.md-body pre code .line {
+  display: inline;
+}
+
+.md-body blockquote {
+  border-left: 3px solid var(--paper-quote-bar);
+  margin-left: 0;
+  padding-left: 14px;
+  color: var(--paper-quote-fg);
+}
+
+/* A table wider than the page scrolls inside itself: the paper clips whatever leaves its box. */
+.md-body table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin-bottom: 1em;
+}
+
+.md-body th,
+.md-body td {
+  border: 1px solid var(--paper-table-border);
+  padding: 5px 11px;
+}
+
+.md-body th {
+  background: var(--paper-th-bg);
+}
+
+.md-body ul,
+.md-body ol {
+  padding-left: 26px;
+}
+
+.md-body li {
+  margin-bottom: 0.3em;
+}
+
+.md-body input[type='checkbox'] {
+  margin-right: 6px;
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  vertical-align: -1px;
+}
+
+/* The front matter of a SKILL.md, shown as the table it is (not in md-viewer). */
+.md-body table.front-matter {
+  display: table;
+  width: 100%;
+  margin-bottom: 1.5em;
+  font-size: 0.92em;
+}
+
+.md-body table.front-matter th {
+  width: 120px;
+  text-align: left;
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: top;
+}

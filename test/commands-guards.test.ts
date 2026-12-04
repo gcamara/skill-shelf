@@ -39,6 +39,7 @@ function makeSandbox(scope: 'user' | 'project'): Sandbox {
     scope,
     projectRoot: repo,
     homeDirectory: home,
+    pluginHosts: [],
     now: () => new Date('2026-01-02T03:04:05.000Z'),
     print: (line) => output.push(line),
   };

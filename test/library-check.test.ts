@@ -30,7 +30,7 @@ function rulesFound(): string[] {
 test('a valid Library has no violations', () => {
   putSkill('skills/core/good-one', 'good-one');
   putSkill('skills/domain/web/other', 'other');
-  put('.github/CODEOWNERS', '/skills/domain/web/ @web-team\n');
+  put('.github/CODEOWNERS', '/skills/domain/web/ @web-team\n/skills/core/good-one/ @ana\n/skills/domain/web/other/ @ana @web-team\n');
   assert.deepEqual(checkLibrary(root), []);
 });
 
@@ -116,15 +116,43 @@ test('CODEOWNERS covers every Area', () => {
 
 test('CODEOWNERS accepts broader entries and flags a missing file', () => {
   putSkill('skills/domain/web/a', 'a');
-  assert.deepEqual(rulesFound(), ['codeowners']);
+  assert.deepEqual(rulesFound(), ['codeowners', 'skill-owner']);
   for (const entry of ['/skills/domain/ @x', '/skills/ @x', '* @x', 'skills/domain/web/ @x']) {
-    put('.github/CODEOWNERS', `${entry}\n`);
+    put('.github/CODEOWNERS', `${entry}\n/skills/domain/web/a/ @x\n`);
     assert.deepEqual(rulesFound(), [], entry);
   }
+});
+
+test('every Skill needs its own Owner line', () => {
+  putSkill('skills/always-on/a', 'a');
+  putSkill('skills/core/b', 'b');
+  putSkill('skills/domain/web/c', 'c');
+  put('.github/CODEOWNERS', '/skills/ @x\n/skills/domain/web/ @x\n');
+  const found = checkLibrary(root).filter((v) => v.rule === 'skill-owner');
+  assert.deepEqual(found.map((v) => v.path), ['skills/always-on/a', 'skills/core/b', 'skills/domain/web/c']);
+  assert.equal(found[1]?.message, 'Skill "b" has no Owner; expected a line `/skills/core/b/ @handle` in .github/CODEOWNERS');
+});
+
+test('an Owner line is accepted with or without slashes, and needs a handle', () => {
+  putSkill('skills/core/b', 'b');
+  put('.github/CODEOWNERS', '/skills/core/b/\n');
+  assert.deepEqual(rulesFound(), ['skill-owner']);
+  for (const pattern of ['/skills/core/b/', 'skills/core/b', '/skills/core/b']) {
+    put('.github/CODEOWNERS', `${pattern} @ana\n`);
+    assert.deepEqual(rulesFound(), [], pattern);
+  }
+});
+
+test('a Skill with a broken SKILL.md still needs an Owner', () => {
+  put('skills/core/broken/SKILL.md', 'no front matter\n');
+  put('.github/CODEOWNERS', '/skills/core/ @x\n');
+  const rules = checkLibrary(root).filter((v) => v.rule === 'skill-owner').map((v) => v.path);
+  assert.deepEqual(rules, ['skills/core/broken']);
 });
 
 test('reports every violation, not only the first', () => {
   putSkill('skills/core/Bad_Name', 'Bad_Name', 'x'.repeat(2000));
   put('skills/core/no-md/readme.txt', 'x');
+  put('.github/CODEOWNERS', '/skills/core/Bad_Name/ @x\n/skills/core/no-md/ @x\n');
   assert.deepEqual(rulesFound(), ['description-length', 'name-format', 'skill-md-required']);
 });

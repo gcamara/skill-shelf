@@ -1,0 +1,34 @@
+<header class="top">
+  <strong>skill-shelf</strong>
+  <span class="library mono cut">{{ libraryName() }}</span>
+  <label class="search">
+    <span class="muted" aria-hidden="true">⌕</span>
+    <input type="text" placeholder="Search skills, owners, areas" aria-label="Search skills, owners, areas" [value]="store.query()" (input)="search($event)">
+  </label>
+  <app-account-control />
+  <button class="btn" (click)="themes.toggle()">{{ themes.theme() === 'dark' ? 'Light theme' : 'Dark theme' }}</button>
+  <button class="btn" [disabled]="store.syncing()" (click)="store.syncNow()">{{ store.syncing() ? 'Syncing' : 'Sync now' }}</button>
+</header>
+
+<div class="body">
+  <app-library-tree aria-label="Library" />
+  <main class="main">
+    <app-document-tabs role="tablist" aria-label="Open Skills" />
+    @if (store.activeEntry(); as entry) {
+      <app-skill-document [entry]="entry" />
+    } @else {
+      <p class="muted blank">Pick a Skill on the left to read it.</p>
+    }
+    <app-bottom-panel />
+  </main>
+  <app-skill-inspector class="side" aria-label="Details" />
+</div>
+
+@if (store.notice(); as notice) {
+  <div class="notice" role="status">
+    <span>{{ notice }}</span>
+    <button class="btn" (click)="store.notice.set(null)">Dismiss</button>
+  </div>
+}
+
+<app-status-strip />

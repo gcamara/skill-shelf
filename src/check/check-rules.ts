@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { CatalogSkill, CheckViolation } from '../contracts.ts';
+import { ownersOf, readCodeownersLines } from '../library/item-owners.ts';
 import { makeViolation } from '../library/skill-catalog.ts';
 import { readSkillFrontMatter } from '../library/skill-front-matter.ts';
 import { SKILL_NAME_PATTERN } from '../library/skill-name.ts';
@@ -122,7 +123,7 @@ export function checkCodeowners(libraryRoot: string): CheckViolation[] {
   const areas = readdirSync(domainRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
     .map((entry) => entry.name);
-  const patterns = readCodeownerPatterns(libraryRoot);
+  const patterns = readCodeownersLines(libraryRoot).map((line) => line.pattern);
   return areas
     .filter((area) => !patterns.some((pattern) => patternCoversArea(pattern, area)))
     .map((area) => {
@@ -131,14 +132,36 @@ export function checkCodeowners(libraryRoot: string): CheckViolation[] {
     });
 }
 
-function readCodeownerPatterns(libraryRoot: string): string[] {
-  const file = join(libraryRoot, '.github', 'CODEOWNERS');
-  if (!existsSync(file)) return [];
-  return readFileSync(file, 'utf8')
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line !== '' && !line.startsWith('#'))
-    .map((line) => line.split(/\s+/)[0] ?? '');
+/**
+ * Rule: every Skill folder has its own CODEOWNERS line naming exactly that
+ * folder, with at least one owner. Tier-wide and Area-wide lines name
+ * Reviewers and do not count. Walks folders, not the catalog, so a Skill with
+ * a broken SKILL.md still needs an Owner.
+ *
+ * @example checkSkillOwners('.').map((violation) => violation.path)
+ */
+export function checkSkillOwners(libraryRoot: string): CheckViolation[] {
+  return listSkillFolders(libraryRoot)
+    .filter((path) => ownersOf(libraryRoot, path).length === 0)
+    .map((path) => {
+      const name = path.split('/').at(-1) ?? '';
+      return makeViolation('skill-owner', path, `Skill "${name}" has no Owner; expected a line \`/${path}/ @handle\` in .github/CODEOWNERS`);
+    });
+}
+
+function listSkillFolders(libraryRoot: string): string[] {
+  const flat = ['always-on', 'core'].flatMap((tier) => subfolders(libraryRoot, `skills/${tier}`));
+  const areas = subfolders(libraryRoot, 'skills/domain');
+  return [...flat, ...areas.flatMap((area) => subfolders(libraryRoot, area))].sort();
+}
+
+// Same dotfile rule as the catalog walk: .gitkeep and friends are plumbing.
+function subfolders(libraryRoot: string, folder: string): string[] {
+  const absolute = join(libraryRoot, folder);
+  if (!existsSync(absolute)) return [];
+  return readdirSync(absolute, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+    .map((entry) => `${folder}/${entry.name}`);
 }
 
 function patternCoversArea(pattern: string, area: string): boolean {

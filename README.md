@@ -99,7 +99,7 @@ GitHub does not let an author approve their own pull request. With one maintaine
 
 - Usage data: which Skills are used, and how often.
 - Evals: running a Skill against test cases before a Promotion.
-- A web interface for browsing, approving, promoting, retiring and editing Skills. It is the next step.
+- A desktop app for browsing the Library, managing the Skills you own and keeping the machine in sync. Its code is in `desktop/` and `relay/` and passes its tests, but it has not been run as an app yet; see [ARCHITECTURE.md](ARCHITECTURE.md).
 - More Tools. OpenCode and Cursor are planned as new targets.
 - Publishing the CLI to npm. For now it runs from GitHub.
 

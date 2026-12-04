@@ -13,11 +13,17 @@ afterEach(() => { rmSync(root, { recursive: true, force: true }); });
 
 const emptyLock = { version: 1 as const, installations: [] };
 
-test('one slot per always-on skill and target; other tiers are left out', () => {
+test('Always-on and other Skills the lockfile does not track get no slot', () => {
   const catalog = [catalogSkillFixture({ name: 'a', tier: 'always-on' }), catalogSkillFixture({ name: 'b' })];
   const targets = [new FakeAgentTarget('claude-code', root), new FakeAgentTarget('codex', root)];
-  const slots = buildSyncSlots({ catalog, lock: emptyLock, targets, scope: 'user', projectRoot: root });
-  assert.deepEqual(slots.map((s) => `${s.name}/${s.tool}/${s.folder}`), ['a/claude-code/missing', 'a/codex/missing']);
+  assert.deepEqual(buildSyncSlots({ catalog, lock: emptyLock, targets, scope: 'user', projectRoot: root, revokedNames: [] }), []);
+});
+
+test('a lockfile entry whose name is revoked gets a revoked slot; the others do not', () => {
+  const lock = { version: 1 as const, installations: [installationFixture({ name: 'a' }), installationFixture({ name: 'b' })] };
+  const targets = [new FakeAgentTarget('claude-code', root)];
+  const slots = buildSyncSlots({ catalog: [], lock, targets, scope: 'user', projectRoot: root, revokedNames: ['b'] });
+  assert.deepEqual(slots.map((slot) => `${slot.name}:${slot.revoked}`), ['a:false', 'b:true']);
 });
 
 test('lockfile entries of the targets join the slots, without duplicates, and retired ones have no catalog', () => {
@@ -28,7 +34,7 @@ test('lockfile entries of the targets join the slots, without duplicates, and re
     installationFixture({ name: 'other', tool: 'codex' }),
   ] };
   const targets = [new FakeAgentTarget('claude-code', root)];
-  const slots = buildSyncSlots({ catalog, lock, targets, scope: 'user', projectRoot: root });
+  const slots = buildSyncSlots({ catalog, lock, targets, scope: 'user', projectRoot: root, revokedNames: [] });
   assert.deepEqual(slots.map((s) => s.name), ['a', 'gone']);
   assert.equal(slots[1]?.catalog, null);
   assert.equal(slots[0]?.installation?.name, 'a');
@@ -40,9 +46,10 @@ test('folder state is read from the target skills directory for the scope', () =
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, 'SKILL.md'), 'x');
   const catalog = [catalogSkillFixture({ name: 'a', tier: 'always-on' })];
-  const foreign = buildSyncSlots({ catalog, lock: emptyLock, targets: [target], scope: 'project', projectRoot: root });
-  assert.equal(foreign[0]?.folder, 'foreign');
   const lock = { version: 1 as const, installations: [installationFixture({ name: 'a', revision: folderRevision(folder) })] };
-  const tracked = buildSyncSlots({ catalog, lock, targets: [target], scope: 'project', projectRoot: root });
+  const tracked = buildSyncSlots({ catalog, lock, targets: [target], scope: 'project', projectRoot: root, revokedNames: [] });
   assert.equal(tracked[0]?.folder, 'unchanged');
+  writeFileSync(join(folder, 'SKILL.md'), 'edited');
+  const edited = buildSyncSlots({ catalog, lock, targets: [target], scope: 'project', projectRoot: root, revokedNames: [] });
+  assert.equal(edited[0]?.folder, 'edited');
 });

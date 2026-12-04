@@ -17,16 +17,20 @@ export function planSync(slots: SyncSlot[]): SyncAction[] {
 
 function planSlot(slot: SyncSlot): SyncAction | null {
   const { catalog, installation } = slot;
-  if (catalog === null) return installation ? { kind: 'report-retired', name: slot.name, tool: slot.tool } : null;
-  if (installation === null) return planUninstalled(slot, catalog);
+  if (slot.revoked === true) return planRevoked(slot);
+  // Always-on Skills are no longer copied here: the Mandatory Set plugin delivers them,
+  // so a Skill that was never installed by copy has nothing to do in this table.
+  if (installation === null) return null;
+  if (catalog === null) return { kind: 'report-retired', name: slot.name, tool: slot.tool };
   return planInstalled(slot, catalog, installation);
 }
 
-function planUninstalled(slot: SyncSlot, catalog: CatalogSkill): SyncAction | null {
-  if (catalog.tier !== 'always-on') return null;
-  if (slot.folder === 'missing') return { kind: 'install', name: slot.name, tool: slot.tool, skill: catalog };
-  if (slot.folder === 'foreign') return { kind: 'skip-foreign', name: slot.name, tool: slot.tool };
-  return null;
+// A Revocation removes only what skill-shelf installed. A Foreign Skill of a
+// revoked name has no lockfile entry, so it is never touched. A missing folder
+// still yields an action because the lockfile entry has to go.
+function planRevoked(slot: SyncSlot): SyncAction | null {
+  if (slot.installation === null) return null;
+  return { kind: 'remove-revoked', name: slot.name, tool: slot.tool, backup: slot.folder === 'edited' };
 }
 
 function planInstalled(slot: SyncSlot, catalog: CatalogSkill, installation: Installation): SyncAction | null {
@@ -37,6 +41,9 @@ function planInstalled(slot: SyncSlot, catalog: CatalogSkill, installation: Inst
     if (slot.folder === 'edited') return { kind: 'skip-local-edit', ...base };
     return { kind: 'update', ...base, skill: catalog };
   }
+  // A copy whose Skill moved INTO Always-on is only retiered, not removed: the plugin and the
+  // copy may coexist until the person runs "remove". Deleting a copy they may have edited is
+  // not Sync's call.
   const moved = catalog.tier !== installation.tier || catalog.area !== installation.area;
   return moved ? { kind: 'retier', ...base, skill: catalog } : null;
 }

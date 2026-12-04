@@ -1,0 +1,88 @@
+:host {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+}
+
+.path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+}
+
+.address {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  user-select: text;
+}
+
+.views {
+  gap: 2px;
+  padding: 0 16px;
+}
+
+.content {
+  overflow: auto;
+}
+
+.pad {
+  padding: 16px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.note {
+  margin: 12px 0 0;
+}
+
+.bad {
+  margin: 0;
+  color: var(--bad);
+}
+
+.source {
+  margin: 0;
+  padding: 14px 16px;
+  font: 12.5px/1.7 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.editbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 16px 0;
+}
+
+.editbar .muted {
+  margin-right: auto;
+}
+
+.editor {
+  display: block;
+  width: 100%;
+  min-height: calc(100% - 48px);
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+}

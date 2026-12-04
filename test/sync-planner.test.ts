@@ -46,14 +46,39 @@ test('same Revision, same placement, unchanged does nothing', () => {
   assert.deepEqual(kinds([slot({})]), []);
 });
 
-test('Always-on Skill not installed and no folder installs', () => {
+test('Always-on Skill not installed is left to the Mandatory Set, whatever the folder holds', () => {
   const catalog = catalogSkillFixture({ tier: 'always-on' });
-  assert.deepEqual(kinds([slot({ catalog, installation: null, folder: 'missing' })]), ['install']);
+  const states: FolderState[] = ['missing', 'foreign'];
+  for (const folder of states) {
+    assert.deepEqual(kinds([slot({ catalog, installation: null, folder })]), []);
+  }
 });
 
-test('Always-on Skill not installed with a Foreign folder is skipped', () => {
+// The copy and the plugin may coexist until the person removes the copy; Sync never deletes it.
+test('a copy whose Skill moved into Always-on is only retiered', () => {
   const catalog = catalogSkillFixture({ tier: 'always-on' });
-  assert.deepEqual(kinds([slot({ catalog, installation: null, folder: 'foreign' })]), ['skip-foreign']);
+  assert.deepEqual(kinds([slot({ catalog })]), ['retier']);
+});
+
+test('revoked with an unchanged copy removes it without a backup', () => {
+  assert.deepEqual(planSync([slot({ revoked: true })]), [{ kind: 'remove-revoked', name: 'tdd', tool: 'claude-code', backup: false }]);
+});
+
+test('revoked over a Local Edit removes it and asks for a backup', () => {
+  assert.deepEqual(planSync([slot({ revoked: true, folder: 'edited' })]), [{ kind: 'remove-revoked', name: 'tdd', tool: 'claude-code', backup: true }]);
+});
+
+test('revoked with a missing folder still removes the lockfile entry, no backup', () => {
+  assert.deepEqual(planSync([slot({ revoked: true, folder: 'missing' })]), [{ kind: 'remove-revoked', name: 'tdd', tool: 'claude-code', backup: false }]);
+});
+
+test('revoked and gone from the Library is removed, not reported as retired', () => {
+  assert.deepEqual(kinds([slot({ revoked: true, catalog: null })]), ['remove-revoked']);
+});
+
+test('revoked and never installed does nothing; a Foreign Skill of that name is never touched', () => {
+  assert.deepEqual(kinds([slot({ revoked: true, installation: null, folder: 'missing' })]), []);
+  assert.deepEqual(kinds([slot({ revoked: true, installation: null, folder: 'foreign' })]), []);
 });
 
 test('other Tiers not installed do nothing, whatever the folder holds', () => {

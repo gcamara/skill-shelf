@@ -9,6 +9,7 @@ import {
   checkNameUnique,
   checkNoSecrets,
   checkSkillMdLength,
+  checkSkillOwners,
 } from './check-rules.ts';
 
 /**
@@ -29,5 +30,6 @@ export function checkLibrary(libraryRoot: string): CheckViolation[] {
     ...checkFolderSize(skills),
     ...checkNoSecrets(libraryRoot),
     ...checkCodeowners(libraryRoot),
+    ...checkSkillOwners(libraryRoot),
   ];
 }
